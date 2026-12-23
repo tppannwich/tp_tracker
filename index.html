@@ -1,0 +1,1376 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Test E Rotation Tracker — ตารางวนจุดฉีด</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+    }
+    html, body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Sarabun", "Noto Sans Thai", "Segoe UI", sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulseRing {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.35); }
+      50% { box-shadow: 0 0 0 8px rgba(79, 70, 229, 0); }
+    }
+    .pulse-next {
+      animation: pulseRing 2.2s infinite;
+    }
+    .toast-enter {
+      animation: toastSlide 0.25s ease-out;
+    }
+    @keyframes toastSlide {
+      from { opacity: 0; transform: translate(-50%, 16px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    /* Hide scrollbar for horizontal chips */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen pb-24">
+  <!-- App Shell (centered mobile-first column) -->
+  <div class="max-w-md mx-auto min-h-screen flex flex-col bg-slate-50 shadow-sm sm:my-4 sm:min-h-[calc(100vh-2rem)] sm:rounded-3xl sm:overflow-hidden sm:border sm:border-slate-200/80">
+    
+    <!-- Top Header -->
+    <header class="bg-white/95 backdrop-blur sticky top-0 z-20 border-b border-slate-200/70 px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="syringe" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base font-bold text-slate-900 leading-tight" id="headerTitle">Test E Tracker</h1>
+          <p class="text-[11px] text-slate-500 leading-tight" id="headerDate">--</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="btnQuickCalendar" type="button" title="ส่งออกแจ้งเตือนปฏิทิน" class="px-2.5 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-semibold flex items-center gap-1 active:scale-95 transition">
+          <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i>
+          <span>แจ้งเตือน</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-4 pt-4 pb-6 space-y-4">
+
+      <!-- TAB 1: HOME / OVERVIEW -->
+      <section id="panel-home" class="tab-panel active space-y-4">
+        
+        <!-- Primary Status Hero Card -->
+        <div id="heroCard" class="rounded-3xl p-5 text-white shadow-lg bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 relative overflow-hidden">
+          <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-white/10 blur-xl pointer-events-none"></div>
+          <div class="relative z-10 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span id="heroBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-white/20 backdrop-blur text-white">
+                <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                <span>--</span>
+              </span>
+              <span id="heroCyclePill" class="text-[11px] text-indigo-100/90 font-medium">ทุกวันพุธ &amp; อาทิตย์</span>
+            </div>
+
+            <div>
+              <p id="heroSubtitle" class="text-xs text-indigo-100/90 mb-0.5">รอบถัดไปที่ต้องฉีด</p>
+              <div class="flex items-baseline gap-2 flex-wrap">
+                <h2 id="heroNextSite" class="text-3xl font-extrabold tracking-tight">--</h2>
+                <span id="heroNextSiteEn" class="text-xs font-medium text-indigo-200">--</span>
+              </div>
+              <p id="heroNextDate" class="text-sm text-indigo-100 mt-1 font-medium">--</p>
+            </div>
+
+            <!-- Last Injection Compact Strip -->
+            <div id="lastInjectedBanner" class="bg-white/12 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 border border-white/10">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-6 h-6 rounded-full bg-emerald-400/25 text-emerald-200 flex items-center justify-center shrink-0">
+                  <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                </span>
+                <div class="min-w-0">
+                  <p class="text-[11px] text-indigo-100/80 leading-tight">ฉีดล่าสุด</p>
+                  <p id="lastInjectedText" class="text-xs font-semibold text-white truncate">--</p>
+                </div>
+              </div>
+              <span id="lastInjectedAgo" class="text-[11px] font-medium text-emerald-200 shrink-0">--</span>
+            </div>
+
+            <!-- Primary Action Buttons -->
+            <div class="flex items-center gap-2 pt-1">
+              <button id="btnLogNow" type="button" class="flex-1 bg-white text-indigo-700 font-bold text-sm py-3 px-4 rounded-2xl shadow-sm active:scale-[0.98] transition flex items-center justify-center gap-2">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                <span id="btnLogNowLabel">บันทึกว่าฉีดแล้ว</span>
+              </button>
+              <button id="btnOpenCustomLog" type="button" title="บันทึกกำหนดเอง" class="bg-white/15 hover:bg-white/25 text-white p-3 rounded-2xl border border-white/15 active:scale-95 transition">
+                <i data-lucide="calendar-plus" class="w-5 h-5"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4-Point Visual Rotation Grid -->
+        <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">ลำดับการวน 4 จุด</h3>
+              <p class="text-[11px] text-slate-500">แตะที่การ์ดเพื่อดูรายละเอียดหรือเลือกบันทึกจุดนั้น</p>
+            </div>
+            <div class="flex items-center gap-2 text-[10px] font-medium text-slate-500">
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>ล่าสุด</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-indigo-600"></span>ถัดไป</span>
+            </div>
+          </div>
+
+          <div id="siteGrid" class="grid grid-cols-2 gap-2.5">
+            <!-- Rendered by JS -->
+          </div>
+
+          <!-- Rotation Body Diagram (Front Thighs / Back Glutes SVG) -->
+          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-around gap-3">
+            <!-- Front View (Thighs) -->
+            <div class="flex flex-col items-center">
+              <span class="text-[10px] font-semibold text-slate-500 mb-1 uppercase tracking-wide">ด้านหน้า (ต้นขา)</span>
+              <svg id="svgFront" viewBox="0 0 120 140" class="w-24 h-28" aria-label="แผนภาพต้นขาด้านหน้า">
+                <!-- Torso outline -->
+                <path d="M38 14 C38 8, 82 8, 82 14 L84 56 C84 62, 36 62, 36 56 Z" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.5"/>
+                <!-- Viewer Right = Person's Left Thigh -->
+                <path d="M62 58 L84 58 L80 128 C79 132, 65 132, 64 128 Z" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.5"/>
+                <!-- Viewer Left = Person's Right Thigh -->
+                <path d="M36 58 L58 58 L56 128 C55 132, 41 132, 40 128 Z" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.5"/>
+                <!-- Site Markers -->
+                <g class="svg-site cursor-pointer" data-site-index="2">
+                  <circle id="dot-2" cx="47" cy="92" r="10" fill="#94a3b8" stroke="#ffffff" stroke-width="2.5"/>
+                  <text x="47" y="95.5" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="700">3</text>
+                </g>
+                <g class="svg-site cursor-pointer" data-site-index="0">
+                  <circle id="dot-0" cx="73" cy="92" r="10" fill="#94a3b8" stroke="#ffffff" stroke-width="2.5"/>
+                  <text x="73" y="95.5" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="700">1</text>
+                </g>
+                <text x="47" y="138" text-anchor="middle" fill="#64748b" font-size="8">ขวา</text>
+                <text x="73" y="138" text-anchor="middle" fill="#64748b" font-size="8">ซ้าย</text>
+              </svg>
+            </div>
+
+            <!-- Divider Arrow -->
+            <div class="text-slate-300 flex flex-col items-center gap-1">
+              <i data-lucide="repeat" class="w-4 h-4"></i>
+              <span class="text-[9px] text-slate-400 font-medium">วน 1→2→3→4</span>
+            </div>
+
+            <!-- Back View (Glutes/Hips) -->
+            <div class="flex flex-col items-center">
+              <span class="text-[10px] font-semibold text-slate-500 mb-1 uppercase tracking-wide">ด้านหลัง (สะโพก)</span>
+              <svg id="svgBack" viewBox="0 0 120 140" class="w-24 h-28" aria-label="แผนภาพสะโพกด้านหลัง">
+                <!-- Torso outline -->
+                <path d="M38 14 C38 8, 82 8, 82 14 L84 56 C84 62, 36 62, 36 56 Z" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.5"/>
+                <!-- Person's Left Glute (viewer left on back view) -->
+                <path d="M35 58 C34 50, 60 50, 60 58 L58 128 C57 132, 42 132, 41 128 Z" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.5"/>
+                <!-- Person's Right Glute (viewer right on back view) -->
+                <path d="M60 58 C60 50, 86 50, 85 58 L79 128 C78 132, 63 132, 62 128 Z" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.5"/>
+                <!-- Center glute crease -->
+                <line x1="60" y1="54" x2="60" y2="76" stroke="#cbd5e1" stroke-width="1.5"/>
+                <!-- Site Markers -->
+                <g class="svg-site cursor-pointer" data-site-index="1">
+                  <circle id="dot-1" cx="46" cy="64" r="10" fill="#94a3b8" stroke="#ffffff" stroke-width="2.5"/>
+                  <text x="46" y="67.5" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="700">2</text>
+                </g>
+                <g class="svg-site cursor-pointer" data-site-index="3">
+                  <circle id="dot-3" cx="74" cy="64" r="10" fill="#94a3b8" stroke="#ffffff" stroke-width="2.5"/>
+                  <text x="74" y="67.5" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="700">4</text>
+                </g>
+                <text x="46" y="138" text-anchor="middle" fill="#64748b" font-size="8">ซ้าย</text>
+                <text x="74" y="138" text-anchor="middle" fill="#64748b" font-size="8">ขวา</text>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Upcoming Schedule Preview -->
+        <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-900">ตารางรอบถัดไปล่วงหน้า</h3>
+            <span class="text-[11px] text-slate-500" id="upcomingSubtitle">4 รอบถัดไป</span>
+          </div>
+          <div id="upcomingList" class="space-y-2">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: HISTORY -->
+      <section id="panel-history" class="tab-panel space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">ประวัติการฉีด</h2>
+            <p class="text-xs text-slate-500" id="historyCountText">ทั้งหมด 1 รายการ</p>
+          </div>
+          <button id="btnHistoryAdd" type="button" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm active:scale-95 transition">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>เพิ่มรายการ</span>
+          </button>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="bg-white rounded-2xl p-3 border border-slate-200/80 text-center">
+            <p class="text-[11px] text-slate-500">ทั้งหมด</p>
+            <p id="statTotal" class="text-lg font-extrabold text-slate-900 mt-0.5">0</p>
+          </div>
+          <div class="bg-white rounded-2xl p-3 border border-slate-200/80 text-center">
+            <p id="statIntervalLabel" class="text-[11px] text-slate-500">ตาราง</p>
+            <p id="statInterval" class="text-sm font-extrabold text-indigo-600 mt-1">พุธ &amp; อา.</p>
+          </div>
+          <div class="bg-white rounded-2xl p-3 border border-slate-200/80 text-center">
+            <p class="text-[11px] text-slate-500">ฉีดล่าสุด</p>
+            <p id="statLastShort" class="text-sm font-bold text-emerald-600 mt-1">--</p>
+          </div>
+        </div>
+
+        <div id="historyList" class="space-y-2.5">
+          <!-- Rendered by JS -->
+        </div>
+      </section>
+
+      <!-- TAB 3: REMINDERS & SETTINGS -->
+      <section id="panel-settings" class="tab-panel space-y-4">
+        
+        <!-- Auto Calendar Reminder Export (.ics) -->
+        <div class="bg-gradient-to-br from-indigo-50 to-white rounded-3xl p-4 border border-indigo-200/80 shadow-sm space-y-3">
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+              <i data-lucide="calendar-check-2" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">ตั้งแจ้งเตือนอัตโนมัติในมือถือ</h2>
+              <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                หน้าเว็บเปิดไว้เฉยๆ จะเตือนพื้นหลังไม่ได้ — กดสร้างไฟล์ปฏิทิน <strong>.ics</strong> เพื่อนำเข้า Google Calendar หรือ Apple Calendar มือถือจะแจ้งเตือนให้เองทุกรอบพร้อมชื่อจุดฉีด!
+              </p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <div>
+              <label for="reminderTime" class="block text-[11px] font-semibold text-slate-600 mb-1">เวลาแจ้งเตือน</label>
+              <input id="reminderTime" type="time" value="09:00" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="icsCycles" class="block text-[11px] font-semibold text-slate-600 mb-1">สร้างล่วงหน้า</label>
+              <select id="icsCycles" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="8">8 รอบ</option>
+                <option value="12" selected>12 รอบ</option>
+                <option value="24">24 รอบ</option>
+                <option value="40">40 รอบ</option>
+              </select>
+            </div>
+          </div>
+
+          <button id="btnDownloadICS" type="button" class="w-full py-3 rounded-2xl bg-indigo-600 text-white text-sm font-bold shadow-sm active:scale-[0.98] transition flex items-center justify-center gap-2">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>ดาวน์โหลดแจ้งเตือนปฏิทิน (.ics)</span>
+          </button>
+
+          <button id="btnBrowserNotify" type="button" class="w-full py-2.5 rounded-2xl bg-white text-slate-700 border border-slate-300 text-xs font-semibold active:scale-[0.98] transition flex items-center justify-center gap-2">
+            <i data-lucide="bell" class="w-4 h-4"></i>
+            <span id="browserNotifyLabel">ทดสอบการแจ้งเตือนบนเบราว์เซอร์</span>
+          </button>
+        </div>
+
+        <!-- Interval & Program Settings -->
+        <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm space-y-4">
+          <h3 class="text-sm font-bold text-slate-900">ตั้งค่ารอบการฉีด</h3>
+
+          <div>
+            <label for="settingName" class="block text-xs font-semibold text-slate-600 mb-1.5">ชื่อรายการ</label>
+            <input id="settingName" type="text" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="เช่น Test E" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">รูปแบบตารางฉีด</label>
+            <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-2xl mb-3">
+              <button type="button" id="btnModeWeekdays" class="schedule-mode-btn py-2 px-3 rounded-xl text-xs font-bold transition bg-white text-indigo-700 shadow-sm">
+                ระบุวันในสัปดาห์
+              </button>
+              <button type="button" id="btnModeInterval" class="schedule-mode-btn py-2 px-3 rounded-xl text-xs font-semibold transition text-slate-500">
+                ทุกๆ กี่วัน
+              </button>
+            </div>
+
+            <div id="weekdaysConfig">
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">เลือกวันที่ฉีดประจำสัปดาห์</label>
+              <div id="weekdayChips" class="grid grid-cols-7 gap-1.5">
+                <button type="button" class="weekday-chip py-2 rounded-xl text-xs font-bold border transition" data-dow="1">จ.</button>
+                <button type="button" class="weekday-chip py-2 rounded-xl text-xs font-bold border transition" data-dow="2">อ.</button>
+                <button type="button" class="weekday-chip py-2 rounded-xl text-xs font-bold border transition" data-dow="3">พ.</button>
+                <button type="button" class="weekday-chip py-2 rounded-xl text-xs font-bold border transition" data-dow="4">พฤ.</button>
+                <button type="button" class="weekday-chip py-2 rounded-xl text-xs font-bold border transition" data-dow="5">ศ.</button>
+                <button type="button" class="weekday-chip py-2 rounded-xl text-xs font-bold border transition" data-dow="6">ส.</button>
+                <button type="button" class="weekday-chip py-2 rounded-xl text-xs font-bold border transition" data-dow="0">อา.</button>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1.5" id="weekdaysSummaryText">เลือกไว้: วันพุธ และ วันอาทิตย์ (สัปดาห์ละ 2 ครั้ง)</p>
+            </div>
+
+            <div id="intervalConfig" class="hidden">
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">ฉีดทุกๆ กี่วัน</label>
+              <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 mb-2">
+                <button type="button" class="interval-preset px-3 py-1.5 rounded-xl text-xs font-semibold border transition shrink-0" data-days="3">3 วัน</button>
+                <button type="button" class="interval-preset px-3 py-1.5 rounded-xl text-xs font-semibold border transition shrink-0" data-days="3.5">3.5 วัน</button>
+                <button type="button" class="interval-preset px-3 py-1.5 rounded-xl text-xs font-semibold border transition shrink-0" data-days="4">4 วัน</button>
+                <button type="button" class="interval-preset px-3 py-1.5 rounded-xl text-xs font-semibold border transition shrink-0" data-days="5">5 วัน</button>
+                <button type="button" class="interval-preset px-3 py-1.5 rounded-xl text-xs font-semibold border transition shrink-0" data-days="7">7 วัน</button>
+                <button type="button" class="interval-preset px-3 py-1.5 rounded-xl text-xs font-semibold border transition shrink-0" data-days="10">10 วัน</button>
+                <button type="button" class="interval-preset px-3 py-1.5 rounded-xl text-xs font-semibold border transition shrink-0" data-days="14">14 วัน</button>
+              </div>
+              <div class="flex items-center gap-2">
+                <input id="settingInterval" type="number" step="0.5" min="1" max="60" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <span class="text-sm text-slate-600 font-medium">วัน</span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1">ปรับให้ตรงกับรอบที่คุณใช้จริง (ถ้าเลือก 3.5 วัน ระบบจะปัดเป็นวันที่ถัดไปอัตโนมัติในปฏิทิน)</p>
+            </div>
+          </div>
+
+          <button id="btnSaveSettings" type="button" class="w-full py-2.5 rounded-2xl bg-slate-900 text-white text-sm font-semibold active:scale-[0.98] transition">
+            บันทึกการตั้งค่า
+          </button>
+        </div>
+
+        <!-- Backup / Restore -->
+        <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm space-y-3">
+          <h3 class="text-sm font-bold text-slate-900">สำรองข้อมูล (เก็บในเครื่อง)</h3>
+          <p class="text-[11px] text-slate-500 leading-relaxed">
+            ข้อมูลบันทึกไว้ในเบราว์เซอร์เครื่องนี้อัตโนมัติ (localStorage) สามารถคัดลอกสำรองหรือนำเข้าเพื่อย้ายเครื่องได้
+          </p>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnExportJSON" type="button" class="py-2.5 px-3 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span>คัดลอกสำรอง</span>
+            </button>
+            <button id="btnOpenImport" type="button" class="py-2.5 px-3 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              <span>นำเข้าข้อมูล</span>
+            </button>
+          </div>
+          <button id="btnResetDemo" type="button" class="w-full py-2 text-[11px] font-medium text-rose-600 hover:bg-rose-50 rounded-xl transition">
+            รีเซ็ตกลับเป็นค่าเริ่มต้น (23/12/2569 ต้นขาซ้าย)
+          </button>
+        </div>
+
+        <!-- Tips -->
+        <div class="bg-slate-100/80 rounded-2xl p-3.5 text-[11px] text-slate-600 leading-relaxed space-y-1">
+          <p class="font-bold text-slate-700">วิธีใช้งานให้เหมือนแอปบนมือถือ</p>
+          <p>• เปิดไฟล์นี้ด้วย Safari (iPhone) หรือ Chrome (Android) แล้วกด <strong>"เพิ่มไปยังหน้าจอโฮม"</strong> เพื่อเปิดดูได้เร็วในคลิกเดียว</p>
+          <p>• ข้อมูลของคุณจะถูกจำไว้ในเครื่องตลอด ไม่หายเมื่อปิดหน้าต่าง (แนะนำกดสำรองไว้เป็นระยะ)</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Tab Navigation -->
+    <nav class="fixed bottom-0 left-0 right-0 z-30 max-w-md mx-auto bg-white/95 backdrop-blur border-t border-slate-200 px-3 py-2 flex items-center justify-around sm:sticky">
+      <button type="button" class="nav-btn active flex-1 py-1.5 flex flex-col items-center gap-0.5 text-indigo-600 transition" data-tab="home">
+        <i data-lucide="home" class="w-5 h-5"></i>
+        <span class="text-[10px] font-bold">หน้าหลัก</span>
+      </button>
+      <button type="button" class="nav-btn flex-1 py-1.5 flex flex-col items-center gap-0.5 text-slate-400 transition" data-tab="history">
+        <i data-lucide="history" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold">ประวัติ</span>
+      </button>
+      <button type="button" class="nav-btn flex-1 py-1.5 flex flex-col items-center gap-0.5 text-slate-400 transition" data-tab="settings">
+        <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold">แจ้งเตือน/ตั้งค่า</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL: Log Injection -->
+  <div id="logModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">บันทึกการฉีด</h3>
+        <button id="btnCloseLogModal" type="button" class="p-1.5 rounded-full text-slate-400 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="logForm" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">จุดที่ฉีด</label>
+          <div class="grid grid-cols-2 gap-2" id="modalSiteChoices">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="logDate" class="block text-xs font-semibold text-slate-600 mb-1">วันที่</label>
+            <input id="logDate" type="date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="logTime" class="block text-xs font-semibold text-slate-600 mb-1">เวลา (ไม่บังคับ)</label>
+            <input id="logTime" type="time" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div>
+          <label for="logNote" class="block text-xs font-semibold text-slate-600 mb-1">บันทึกเพิ่มเติม (ไม่บังคับ)</label>
+          <input id="logNote" type="text" placeholder="เช่น ฉีดไม่เจ็บ, มีรอยช้ำเล็กน้อย" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-2xl bg-indigo-600 text-white text-sm font-bold shadow-sm active:scale-[0.98] transition">
+          บันทึกข้อมูล
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Import JSON -->
+  <div id="importModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">นำเข้าข้อมูลสำรอง (JSON)</h3>
+        <button id="btnCloseImportModal" type="button" class="p-1.5 rounded-full text-slate-400 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <textarea id="importTextarea" rows="5" placeholder='วางข้อความ JSON ที่สำรองไว้ที่นี่...' class="w-full p-3 rounded-2xl border border-slate-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+      <div class="flex gap-2">
+        <button id="btnCancelImport" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">ยกเลิก</button>
+        <button id="btnConfirmImport" type="button" class="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-bold">นำเข้า</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Confirm Delete / Reset -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4">
+    <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl space-y-4 text-center">
+      <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <h3 id="confirmTitle" class="text-base font-bold text-slate-900">ยืนยันการลบ?</h3>
+        <p id="confirmMessage" class="text-xs text-slate-500 mt-1">รายการนี้จะถูกลบออกจากประวัติ</p>
+      </div>
+      <div class="flex gap-2">
+        <button id="btnConfirmCancel" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">ยกเลิก</button>
+        <button id="btnConfirmOk" type="button" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white text-sm font-bold">ยืนยัน</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-[60] hidden bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-2xl shadow-lg max-w-[90vw] text-center"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'test_e_rotation_tracker_v2';
+      const LEGACY_STORAGE_KEY = 'test_e_rotation_tracker_v1';
+
+      const SITES = [
+        { id: 0, th: 'ต้นขาซ้าย', en: 'Left Thigh', short: 'ขาซ้าย', area: 'ด้านหน้า' },
+        { id: 1, th: 'สะโพกซ้าย', en: 'Left Glute', short: 'สะโพกซ้าย', area: 'ด้านหลัง' },
+        { id: 2, th: 'ต้นขาขวา', en: 'Right Thigh', short: 'ขาขวา', area: 'ด้านหน้า' },
+        { id: 3, th: 'สะโพกขวา', en: 'Right Glute', short: 'สะโพกขวา', area: 'ด้านหลัง' }
+      ];
+
+      const THAI_MONTHS_SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+      const THAI_DAYS_SHORT = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+      const THAI_DAYS_FULL = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+      const WEEKDAY_DISPLAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
+
+      function normalizeScheduleDays(days) {
+        if (!Array.isArray(days)) return [3, 0];
+        const clean = [...new Set(days.map(Number).filter(n => Number.isInteger(n) && n >= 0 && n <= 6))];
+        if (clean.length === 0) return [3, 0];
+        return clean.sort((a, b) => WEEKDAY_DISPLAY_ORDER.indexOf(a) - WEEKDAY_DISPLAY_ORDER.indexOf(b));
+      }
+
+      function createDefaultState() {
+        return {
+          name: 'Test E',
+          scheduleMode: 'weekdays',
+          scheduleDays: [3, 0], // พุธ และ อาทิตย์
+          intervalDays: 7,
+          reminderTime: '09:00',
+          logs: [
+            {
+              id: 'seed-2026-12-23',
+              siteIndex: 0, // ต้นขาซ้าย
+              date: '2026-12-23', // 23/12/2569 (วันพุธ)
+              time: '10:55',
+              note: 'บันทึกเริ่มต้น (ต้นขาซ้าย)'
+            }
+          ]
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.logs)) {
+              return {
+                name: typeof parsed.name === 'string' && parsed.name.trim() ? parsed.name.trim() : 'Test E',
+                scheduleMode: parsed.scheduleMode === 'interval' ? 'interval' : 'weekdays',
+                scheduleDays: normalizeScheduleDays(parsed.scheduleDays),
+                intervalDays: Number(parsed.intervalDays) >= 1 ? Number(parsed.intervalDays) : 7,
+                reminderTime: typeof parsed.reminderTime === 'string' ? parsed.reminderTime : '09:00',
+                logs: parsed.logs
+              };
+            }
+          }
+          // Migrate logs from v1 while upgrading default schedule to Wed & Sun
+          const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+          if (legacyRaw) {
+            const legacy = JSON.parse(legacyRaw);
+            if (legacy && Array.isArray(legacy.logs)) {
+              return {
+                name: typeof legacy.name === 'string' && legacy.name.trim() ? legacy.name.trim() : 'Test E',
+                scheduleMode: 'weekdays',
+                scheduleDays: [3, 0],
+                intervalDays: Number(legacy.intervalDays) >= 1 ? Number(legacy.intervalDays) : 7,
+                reminderTime: typeof legacy.reminderTime === 'string' ? legacy.reminderTime : '09:00',
+                logs: legacy.logs
+              };
+            }
+          }
+          return createDefaultState();
+        } catch (e) {
+          return createDefaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Ignore storage restrictions
+        }
+      }
+
+      let state = loadState();
+      let draftScheduleMode = state.scheduleMode;
+      let draftScheduleDays = [...state.scheduleDays];
+      let selectedModalSite = 0;
+      let pendingConfirmAction = null;
+      let toastTimer = null;
+
+      function pad2(n) {
+        return String(n).padStart(2, '0');
+      }
+
+      function toISODate(dateObj) {
+        return `${dateObj.getFullYear()}-${pad2(dateObj.getMonth() + 1)}-${pad2(dateObj.getDate())}`;
+      }
+
+      function parseISODate(iso) {
+        const [y, m, d] = String(iso).split('-').map(Number);
+        return new Date(y, (m || 1) - 1, d || 1);
+      }
+
+      function getTodayISO() {
+        return toISODate(new Date());
+      }
+
+      function getCurrentTimeHM() {
+        const now = new Date();
+        return `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
+      }
+
+      function formatThaiDate(iso, withWeekday = true) {
+        if (!iso) return '--';
+        const d = parseISODate(iso);
+        const day = d.getDate();
+        const month = THAI_MONTHS_SHORT[d.getMonth()];
+        const yearBE = d.getFullYear() + 543;
+        return withWeekday ? `${THAI_DAYS_SHORT[d.getDay()]} ${day} ${month} ${yearBE}` : `${day} ${month} ${yearBE}`;
+      }
+
+      function diffDays(isoA, isoB) {
+        const a = parseISODate(isoA);
+        const b = parseISODate(isoB);
+        return Math.round((a.getTime() - b.getTime()) / (1000 * 60 * 60 * 24));
+      }
+
+      function addDays(iso, daysFloat) {
+        const d = parseISODate(iso);
+        const wholeDays = Math.round(daysFloat);
+        d.setDate(d.getDate() + wholeDays);
+        return toISODate(d);
+      }
+
+      function formatIntervalLabel(val) {
+        const num = Number(val);
+        return Number.isInteger(num) ? `${num} วัน` : `${num} วัน`;
+      }
+
+      function formatDaysListThai(days) {
+        const ordered = normalizeScheduleDays(days);
+        if (ordered.length === 1) return `วัน${THAI_DAYS_FULL[ordered[0]]}`;
+        if (ordered.length === 2) return `วัน${THAI_DAYS_FULL[ordered[0]]} และ วัน${THAI_DAYS_FULL[ordered[1]]}`;
+        return ordered.map(d => THAI_DAYS_SHORT[d]).join(' ');
+      }
+
+      function formatScheduleLabel() {
+        if (state.scheduleMode === 'weekdays') {
+          const ordered = normalizeScheduleDays(state.scheduleDays);
+          if (ordered.length === 1) return `ทุกวัน${THAI_DAYS_FULL[ordered[0]]}`;
+          if (ordered.length === 2) return `ทุกวัน${THAI_DAYS_FULL[ordered[0]]} & ${THAI_DAYS_FULL[ordered[1]]}`;
+          return `ทุก ${ordered.map(d => THAI_DAYS_SHORT[d]).join(', ')}`;
+        }
+        return `วนทุก ${formatIntervalLabel(state.intervalDays)}`;
+      }
+
+      function formatScheduleShort() {
+        if (state.scheduleMode === 'weekdays') {
+          const ordered = normalizeScheduleDays(state.scheduleDays);
+          if (ordered.length === 2) return `${THAI_DAYS_FULL[ordered[0]]} & ${THAI_DAYS_SHORT[ordered[1]]}`;
+          return ordered.map(d => THAI_DAYS_SHORT[d]).join(' ');
+        }
+        return formatIntervalLabel(state.intervalDays);
+      }
+
+      function getNextInjectionDate(fromISO, modeOverride, daysOverride, intervalOverride) {
+        const mode = modeOverride || state.scheduleMode;
+        if (mode === 'weekdays') {
+          const allowed = normalizeScheduleDays(daysOverride || state.scheduleDays);
+          const d = parseISODate(fromISO);
+          for (let i = 1; i <= 14; i++) {
+            d.setDate(d.getDate() + 1);
+            if (allowed.includes(d.getDay())) {
+              return toISODate(d);
+            }
+          }
+        }
+        return addDays(fromISO, intervalOverride || state.intervalDays);
+      }
+
+      function getNextScheduledOnOrAfter(iso) {
+        if (state.scheduleMode === 'weekdays') {
+          const allowed = normalizeScheduleDays(state.scheduleDays);
+          const d = parseISODate(iso);
+          if (allowed.includes(d.getDay())) return iso;
+          return getNextInjectionDate(iso);
+        }
+        return iso;
+      }
+
+      function getSortedLogs() {
+        return [...state.logs].sort((a, b) => {
+          const cmp = b.date.localeCompare(a.date);
+          if (cmp !== 0) return cmp;
+          return (b.time || '').localeCompare(a.time || '');
+        });
+      }
+
+      function getRotationStatus() {
+        const sorted = getSortedLogs();
+        const today = getTodayISO();
+        if (sorted.length === 0) {
+          const nextDate = getNextScheduledOnOrAfter(today);
+          return {
+            lastLog: null,
+            nextSiteIndex: 0,
+            nextDate,
+            daysUntilNext: diffDays(nextDate, today),
+            injectedToday: false
+          };
+        }
+        const lastLog = sorted[0];
+        const nextSiteIndex = (Number(lastLog.siteIndex) + 1) % SITES.length;
+        const nextDate = getNextInjectionDate(lastLog.date);
+        const daysUntilNext = diffDays(nextDate, today);
+        const injectedToday = lastLog.date === today;
+
+        return {
+          lastLog,
+          nextSiteIndex,
+          nextDate,
+          daysUntilNext,
+          injectedToday
+        };
+      }
+
+      function getLastLogForSite(siteIndex) {
+        const sorted = getSortedLogs();
+        return sorted.find(l => Number(l.siteIndex) === Number(siteIndex)) || null;
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden', 'toast-enter');
+        void el.offsetWidth;
+        el.classList.add('toast-enter');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add('hidden');
+        }, 2600);
+      }
+
+      function renderIcons() {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      }
+
+      function renderAll() {
+        const today = getTodayISO();
+        document.getElementById('headerTitle').textContent = `${state.name} Tracker`;
+        document.getElementById('headerDate').textContent = `วันนี้ ${formatThaiDate(today)}`;
+
+        const status = getRotationStatus();
+        const nextSite = SITES[status.nextSiteIndex];
+
+        // Hero Card styling based on status
+        const heroCard = document.getElementById('heroCard');
+        const heroBadge = document.getElementById('heroBadge');
+        const heroSubtitle = document.getElementById('heroSubtitle');
+        const heroNextDate = document.getElementById('heroNextDate');
+        const btnLogNowLabel = document.getElementById('btnLogNowLabel');
+
+        heroCard.className = 'rounded-3xl p-5 text-white shadow-lg relative overflow-hidden';
+
+        if (!status.lastLog) {
+          heroCard.classList.add('bg-gradient-to-br', 'from-indigo-600', 'via-indigo-700', 'to-slate-900');
+          heroBadge.innerHTML = `<i data-lucide="sparkles" class="w-3.5 h-3.5"></i><span>เริ่มต้นรอบใหม่</span>`;
+          heroSubtitle.textContent = 'จุดเริ่มต้นที่แนะนำ';
+          heroNextDate.textContent = `วันนี้ ${formatThaiDate(today)}`;
+          btnLogNowLabel.textContent = `บันทึกฉีด: ${nextSite.th}`;
+        } else if (status.injectedToday) {
+          heroCard.classList.add('bg-gradient-to-br', 'from-emerald-600', 'via-teal-700', 'to-slate-900');
+          heroBadge.innerHTML = `<i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i><span>วันนี้ฉีดแล้ว</span>`;
+          heroSubtitle.textContent = `รอบถัดไป (อีก ${status.daysUntilNext} วัน)`;
+          heroNextDate.textContent = `${formatThaiDate(status.nextDate)}`;
+          btnLogNowLabel.textContent = `บันทึกเพิ่ม (${nextSite.short})`;
+        } else if (status.daysUntilNext === 0) {
+          heroCard.classList.add('bg-gradient-to-br', 'from-amber-500', 'via-orange-600', 'to-slate-900');
+          heroBadge.innerHTML = `<i data-lucide="bell-ring" class="w-3.5 h-3.5"></i><span>ครบกำหนดวันนี้!</span>`;
+          heroSubtitle.textContent = 'จุดที่ต้องฉีดวันนี้';
+          heroNextDate.textContent = `${formatThaiDate(status.nextDate)}`;
+          btnLogNowLabel.textContent = `ฉีดแล้ว: ${nextSite.th}`;
+        } else if (status.daysUntilNext < 0) {
+          heroCard.classList.add('bg-gradient-to-br', 'from-rose-600', 'via-red-700', 'to-slate-900');
+          heroBadge.innerHTML = `<i data-lucide="alert-circle" class="w-3.5 h-3.5"></i><span>เลยกำหนด ${Math.abs(status.daysUntilNext)} วัน</span>`;
+          heroSubtitle.textContent = 'จุดถัดไปที่ควรฉีด';
+          heroNextDate.textContent = `กำหนดเดิม ${formatThaiDate(status.nextDate)}`;
+          btnLogNowLabel.textContent = `บันทึกฉีด: ${nextSite.th}`;
+        } else {
+          heroCard.classList.add('bg-gradient-to-br', 'from-indigo-600', 'via-indigo-700', 'to-slate-900');
+          heroBadge.innerHTML = `<i data-lucide="clock" class="w-3.5 h-3.5"></i><span>อีก ${status.daysUntilNext} วัน</span>`;
+          heroSubtitle.textContent = 'รอบถัดไปที่ต้องฉีด';
+          heroNextDate.textContent = `${formatThaiDate(status.nextDate)}`;
+          btnLogNowLabel.textContent = `บันทึกฉีดก่อนกำหนด (${nextSite.short})`;
+        }
+
+        document.getElementById('heroCyclePill').textContent = formatScheduleLabel();
+        document.getElementById('heroNextSite').textContent = nextSite.th;
+        document.getElementById('heroNextSiteEn').textContent = nextSite.en;
+
+        // Last injected banner
+        const lastText = document.getElementById('lastInjectedText');
+        const lastAgo = document.getElementById('lastInjectedAgo');
+        if (status.lastLog) {
+          const ls = SITES[status.lastLog.siteIndex] || SITES[0];
+          const ago = diffDays(today, status.lastLog.date);
+          lastText.textContent = `${ls.th} • ${formatThaiDate(status.lastLog.date, false)}`;
+          lastAgo.textContent = ago === 0 ? 'วันนี้' : ago === 1 ? 'เมื่อวาน' : ago < 0 ? (ago === -1 ? 'พรุ่งนี้' : `อีก ${Math.abs(ago)} วัน`) : `${ago} วันก่อน`;
+        } else {
+          lastText.textContent = 'ยังไม่มีประวัติการฉีด';
+          lastAgo.textContent = '-';
+        }
+
+        // Render 4 Site Cards + SVG markers
+        const siteGrid = document.getElementById('siteGrid');
+        siteGrid.innerHTML = SITES.map(site => {
+          const isNext = site.id === status.nextSiteIndex;
+          const isLast = status.lastLog && Number(status.lastLog.siteIndex) === site.id;
+          const siteLast = getLastLogForSite(site.id);
+          let metaText = 'ยังไม่เคยบันทึก';
+          if (siteLast) {
+            const ago = diffDays(today, siteLast.date);
+            metaText = `${formatThaiDate(siteLast.date, false)} (${ago === 0 ? 'วันนี้' : ago === 1 ? 'เมื่อวาน' : ago < 0 ? (ago === -1 ? 'พรุ่งนี้' : 'อีก ' + Math.abs(ago) + ' วัน') : ago + ' วันก่อน'})`;
+          }
+
+          let cardClasses = 'bg-slate-50 border-slate-200 text-slate-800';
+          let badgeHtml = `<span class="text-[10px] font-bold text-slate-400">จุดที่ ${site.id + 1}</span>`;
+          if (isNext) {
+            cardClasses = 'bg-indigo-50 border-indigo-400 text-indigo-950 ring-1 ring-indigo-200 pulse-next';
+            badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-bold">ถัดไป</span>`;
+          } else if (isLast) {
+            cardClasses = 'bg-emerald-50 border-emerald-300 text-emerald-950';
+            badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">ล่าสุด</span>`;
+          }
+
+          // Update SVG dot
+          const dot = document.getElementById(`dot-${site.id}`);
+          if (dot) {
+            dot.setAttribute('fill', isNext ? '#4f46e5' : isLast ? '#10b981' : '#94a3b8');
+            dot.setAttribute('r', isNext ? '12' : '10');
+          }
+
+          return `
+            <button type="button" class="site-card text-left rounded-2xl p-3 border transition active:scale-[0.98] ${cardClasses}" data-site-id="${site.id}">
+              <div class="flex items-center justify-between gap-1 mb-1">
+                <span class="text-[11px] font-semibold opacity-70">${site.id + 1}. ${site.area}</span>
+                ${badgeHtml}
+              </div>
+              <p class="text-sm font-bold leading-snug">${site.th}</p>
+              <p class="text-[10px] opacity-75 mt-1 truncate">${metaText}</p>
+            </button>
+          `;
+        }).join('');
+
+        siteGrid.querySelectorAll('.site-card').forEach(btn => {
+          btn.addEventListener('click', () => {
+            openLogModal(Number(btn.dataset.siteId));
+          });
+        });
+
+        // Upcoming Schedule List (next 4 cycles)
+        const upcomingList = document.getElementById('upcomingList');
+        const rows = [];
+        let cursorDate = status.nextDate;
+        for (let i = 0; i < 4; i++) {
+          const idx = (status.nextSiteIndex + i) % SITES.length;
+          const dateIso = cursorDate;
+          const daysAway = diffDays(dateIso, today);
+          const s = SITES[idx];
+          const isFirst = i === 0;
+          const rightBadge = isFirst
+            ? 'รอบหน้า'
+            : daysAway > 0
+              ? `อีก ${daysAway} วัน`
+              : daysAway === 0
+                ? 'วันนี้'
+                : `เลย ${Math.abs(daysAway)} วัน`;
+          rows.push(`
+            <div class="flex items-center justify-between p-2.5 rounded-2xl ${isFirst ? 'bg-indigo-50 border border-indigo-100' : 'bg-slate-50 border border-slate-100'}">
+              <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-xl ${isFirst ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-600'} text-xs font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+                <div>
+                  <p class="text-xs font-bold ${isFirst ? 'text-indigo-900' : 'text-slate-800'}">${s.th} <span class="font-normal text-[10px] text-slate-500">(${s.en})</span></p>
+                  <p class="text-[11px] text-slate-500">${formatThaiDate(dateIso)}</p>
+                </div>
+              </div>
+              <span class="text-[11px] font-semibold ${isFirst ? 'text-indigo-600' : 'text-slate-400'}">${rightBadge}</span>
+            </div>
+          `);
+          cursorDate = getNextInjectionDate(cursorDate);
+        }
+        upcomingList.innerHTML = rows.join('');
+
+        // History Tab
+        const sortedLogs = getSortedLogs();
+        document.getElementById('historyCountText').textContent = `ทั้งหมด ${sortedLogs.length} รายการ`;
+        document.getElementById('statTotal').textContent = String(sortedLogs.length);
+        document.getElementById('statIntervalLabel').textContent = state.scheduleMode === 'weekdays' ? 'ตาราง' : 'รอบละ';
+        document.getElementById('statInterval').textContent = formatScheduleShort();
+        document.getElementById('statLastShort').textContent = sortedLogs[0] ? SITES[sortedLogs[0].siteIndex].short : '--';
+
+        const historyList = document.getElementById('historyList');
+        if (sortedLogs.length === 0) {
+          historyList.innerHTML = `
+            <div class="bg-white rounded-3xl p-8 text-center border border-dashed border-slate-300">
+              <p class="text-sm font-semibold text-slate-600">ยังไม่มีประวัติการฉีด</p>
+              <p class="text-xs text-slate-400 mt-1">กด "เพิ่มรายการ" เพื่อเริ่มบันทึก</p>
+            </div>
+          `;
+        } else {
+          historyList.innerHTML = sortedLogs.map((log, i) => {
+            const site = SITES[log.siteIndex] || SITES[0];
+            const isNewest = i === 0;
+            return `
+              <div class="bg-white rounded-2xl p-3.5 border ${isNewest ? 'border-emerald-200' : 'border-slate-200/80'} shadow-sm flex items-start justify-between gap-3">
+                <div class="flex items-start gap-3 min-w-0">
+                  <div class="w-9 h-9 rounded-xl ${isNewest ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'} flex items-center justify-center font-bold text-xs shrink-0">
+                    ${site.id + 1}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <p class="text-sm font-bold text-slate-900">${site.th}</p>
+                      ${isNewest ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-700">ล่าสุด</span>' : ''}
+                    </div>
+                    <p class="text-xs text-slate-500 mt-0.5">${formatThaiDate(log.date)}${log.time ? ' • ' + escapeHtml(log.time) + ' น.' : ''}</p>
+                    ${log.note ? `<p class="text-[11px] text-slate-600 mt-1 bg-slate-50 px-2 py-1 rounded-lg inline-block">${escapeHtml(log.note)}</p>` : ''}
+                  </div>
+                </div>
+                <button type="button" class="btn-delete-log p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0" data-log-id="${escapeHtml(log.id)}" title="ลบรายการ">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            `;
+          }).join('');
+
+          historyList.querySelectorAll('.btn-delete-log').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const logId = btn.dataset.logId;
+              openConfirm('ลบรายการนี้?', 'รายการจะถูกลบออกจากประวัติและระบบจะคำนวณรอบถัดไปใหม่', () => {
+                state.logs = state.logs.filter(l => l.id !== logId);
+                saveState();
+                renderAll();
+                showToast('ลบรายการเรียบร้อย');
+              });
+            });
+          });
+        }
+
+        // Settings Inputs Sync
+        document.getElementById('settingName').value = state.name;
+        document.getElementById('settingInterval').value = state.intervalDays;
+        document.getElementById('reminderTime').value = state.reminderTime || '09:00';
+        draftScheduleMode = state.scheduleMode;
+        draftScheduleDays = [...state.scheduleDays];
+        syncScheduleModeUI();
+        syncWeekdayChipsUI();
+        syncIntervalPresetStyles(state.intervalDays);
+
+        renderIcons();
+      }
+
+      function syncScheduleModeUI() {
+        const isWeekdays = draftScheduleMode === 'weekdays';
+        const btnW = document.getElementById('btnModeWeekdays');
+        const btnI = document.getElementById('btnModeInterval');
+        const boxW = document.getElementById('weekdaysConfig');
+        const boxI = document.getElementById('intervalConfig');
+        btnW.className = `schedule-mode-btn py-2 px-3 rounded-xl text-xs transition ${
+          isWeekdays ? 'font-bold bg-white text-indigo-700 shadow-sm' : 'font-semibold text-slate-500'
+        }`;
+        btnI.className = `schedule-mode-btn py-2 px-3 rounded-xl text-xs transition ${
+          !isWeekdays ? 'font-bold bg-white text-indigo-700 shadow-sm' : 'font-semibold text-slate-500'
+        }`;
+        boxW.classList.toggle('hidden', !isWeekdays);
+        boxI.classList.toggle('hidden', isWeekdays);
+      }
+
+      function syncWeekdayChipsUI() {
+        document.querySelectorAll('.weekday-chip').forEach(btn => {
+          const dow = Number(btn.dataset.dow);
+          const active = draftScheduleDays.includes(dow);
+          btn.className = `weekday-chip py-2 rounded-xl text-xs font-bold border transition ${
+            active
+              ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+              : 'bg-white text-slate-600 border-slate-300'
+          }`;
+        });
+        const ordered = normalizeScheduleDays(draftScheduleDays);
+        document.getElementById('weekdaysSummaryText').textContent = `เลือกไว้: ${formatDaysListThai(ordered)} (สัปดาห์ละ ${ordered.length} ครั้ง)`;
+      }
+
+      function syncIntervalPresetStyles(val) {
+        document.querySelectorAll('.interval-preset').forEach(btn => {
+          const active = Number(btn.dataset.days) === Number(val);
+          btn.className = `interval-preset px-3 py-1.5 rounded-xl text-xs font-semibold border transition shrink-0 ${
+            active
+              ? 'bg-indigo-600 text-white border-indigo-600'
+              : 'bg-white text-slate-600 border-slate-300'
+          }`;
+        });
+      }
+
+      // Navigation Tabs
+      function switchTab(tabName) {
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        document.getElementById(`panel-${tabName}`).classList.add('active');
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          const isActive = btn.dataset.tab === tabName;
+          btn.classList.toggle('text-indigo-600', isActive);
+          btn.classList.toggle('text-slate-400', !isActive);
+          const span = btn.querySelector('span');
+          if (span) {
+            span.classList.toggle('font-bold', isActive);
+            span.classList.toggle('font-semibold', !isActive);
+          }
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      // Modal Helpers
+      function renderModalSiteChoices() {
+        const container = document.getElementById('modalSiteChoices');
+        container.innerHTML = SITES.map(site => {
+          const active = site.id === selectedModalSite;
+          return `
+            <button type="button" data-choice="${site.id}" class="modal-site-btn py-2.5 px-3 rounded-xl border text-left transition ${
+              active
+                ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                : 'bg-slate-50 text-slate-700 border-slate-200'
+            }">
+              <span class="block text-[10px] opacity-75">จุดที่ ${site.id + 1}</span>
+              <span class="block text-sm font-bold">${site.th}</span>
+            </button>
+          `;
+        }).join('');
+
+        container.querySelectorAll('.modal-site-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            selectedModalSite = Number(btn.dataset.choice);
+            renderModalSiteChoices();
+          });
+        });
+      }
+
+      function openLogModal(defaultSiteIndex) {
+        const status = getRotationStatus();
+        selectedModalSite = typeof defaultSiteIndex === 'number' ? defaultSiteIndex : status.nextSiteIndex;
+        document.getElementById('logDate').value = getTodayISO();
+        document.getElementById('logTime').value = getCurrentTimeHM();
+        document.getElementById('logNote').value = '';
+        renderModalSiteChoices();
+        const modal = document.getElementById('logModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeLogModal() {
+        const modal = document.getElementById('logModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function openConfirm(title, message, onOk) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        pendingConfirmAction = onOk;
+        const modal = document.getElementById('confirmModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeConfirm() {
+        pendingConfirmAction = null;
+        const modal = document.getElementById('confirmModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      // Generate downloadable .ics calendar file for real phone notifications
+      function downloadICS() {
+        const status = getRotationStatus();
+        const timeStr = document.getElementById('reminderTime').value || state.reminderTime || '09:00';
+        const cycles = Number(document.getElementById('icsCycles').value) || 12;
+        const [hh, mm] = timeStr.split(':').map(n => pad2(Number(n) || 0));
+
+        state.reminderTime = timeStr;
+        saveState();
+
+        const now = new Date();
+        const dtstamp = `${now.getUTCFullYear()}${pad2(now.getUTCMonth() + 1)}${pad2(now.getUTCDate())}T${pad2(now.getUTCHours())}${pad2(now.getUTCMinutes())}${pad2(now.getUTCSeconds())}Z`;
+
+        const lines = [
+          'BEGIN:VCALENDAR',
+          'VERSION:2.0',
+          'PRODID:-//TestE Tracker//TH//EN',
+          'CALSCALE:GREGORIAN',
+          'METHOD:PUBLISH',
+          `X-WR-CALNAME:${state.name} ตารางวนจุดฉีด`
+        ];
+
+        let icsCursorDate = status.nextDate;
+        for (let i = 0; i < cycles; i++) {
+          const siteIdx = (status.nextSiteIndex + i) % SITES.length;
+          const site = SITES[siteIdx];
+          const iso = icsCursorDate;
+          icsCursorDate = getNextInjectionDate(icsCursorDate);
+          const dateCompact = iso.replace(/-/g, '');
+          const startDateObj = parseISODate(iso);
+          startDateObj.setHours(Number(hh), Number(mm), 0, 0);
+          const endDateObj = new Date(startDateObj.getTime() + 15 * 60000);
+          const endCompact = `${endDateObj.getFullYear()}${pad2(endDateObj.getMonth() + 1)}${pad2(endDateObj.getDate())}T${pad2(endDateObj.getHours())}${pad2(endDateObj.getMinutes())}00`;
+
+          lines.push('BEGIN:VEVENT');
+          lines.push(`UID:test-e-${dateCompact}-${siteIdx}@rotation.local`);
+          lines.push(`DTSTAMP:${dtstamp}`);
+          lines.push(`DTSTART:${dateCompact}T${hh}${mm}00`);
+          lines.push(`DTEND:${endCompact}`);
+          lines.push(`SUMMARY:ฉีด ${state.name}: ${site.th} (${site.en})`);
+          lines.push(`DESCRIPTION:จุดที่ ${site.id + 1}/4 (${site.th}) — วนรอบ: ต้นขาซ้าย > สะโพกซ้าย > ต้นขาขวา > สะโพกขวา`);
+          lines.push('BEGIN:VALARM');
+          lines.push('TRIGGER:-PT0M');
+          lines.push('ACTION:DISPLAY');
+          lines.push(`DESCRIPTION:ถึงเวลาฉีด ${state.name}: ${site.th}`);
+          lines.push('END:VALARM');
+          lines.push('END:VEVENT');
+        }
+
+        lines.push('END:VCALENDAR');
+        const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `test-e-schedule-${cycles}-cycles.ics`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        showToast(`ดาวน์โหลดปฏิทิน ${cycles} รอบแล้ว เปิดไฟล์เพื่อนำเข้าปฏิทินมือถือได้เลย`);
+      }
+
+      function testBrowserNotification() {
+        const status = getRotationStatus();
+        const nextSite = SITES[status.nextSiteIndex];
+        try {
+          if (!('Notification' in window)) {
+            showToast('เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือนเว็บ แนะนำใช้ไฟล์ปฏิทิน .ics แทน');
+            return;
+          }
+          if (Notification.permission === 'granted') {
+            new Notification(`แจ้งเตือน ${state.name}`, {
+              body: `รอบถัดไป: ${nextSite.th} (${formatThaiDate(status.nextDate)})`
+            });
+            showToast('ส่งแจ้งเตือนทดสอบแล้ว');
+          } else if (Notification.permission !== 'denied') {
+            Notification.requestPermission().then(perm => {
+              if (perm === 'granted') {
+                new Notification(`แจ้งเตือน ${state.name}`, {
+                  body: `รอบถัดไป: ${nextSite.th} (${formatThaiDate(status.nextDate)})`
+                });
+                showToast('เปิดการแจ้งเตือนเรียบร้อย');
+              } else {
+                showToast('ไม่ได้รับสิทธิ์แจ้งเตือน แนะนำใช้ไฟล์ .ics แทน');
+              }
+            }).catch(() => {
+              showToast('เปิดแจ้งเตือนไม่ได้ในโหมดนี้ แนะนำใช้ไฟล์ปฏิทิน .ics');
+            });
+          } else {
+            showToast('คุณปิดการแจ้งเตือนเว็บไว้ แนะนำใช้ไฟล์ปฏิทิน .ics');
+          }
+        } catch (e) {
+          showToast('ไม่สามารถเรียกแจ้งเตือนได้ แนะนำดาวน์โหลดไฟล์ปฏิทิน .ics');
+        }
+      }
+
+      function copyToClipboard(text) {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(text).then(() => {
+            showToast('คัดลอกข้อมูลสำรองแล้ว');
+          }).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('คัดลอกข้อมูลสำรองแล้ว');
+        } catch (e) {
+          showToast('คัดลอกไม่สำเร็จ');
+        }
+        document.body.removeChild(ta);
+      }
+
+      // Wire Up Event Listeners
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('btnQuickCalendar').addEventListener('click', () => {
+        switchTab('settings');
+      });
+
+      document.getElementById('btnLogNow').addEventListener('click', () => {
+        openLogModal();
+      });
+
+      document.getElementById('btnOpenCustomLog').addEventListener('click', () => {
+        openLogModal();
+      });
+
+      document.getElementById('btnHistoryAdd').addEventListener('click', () => {
+        openLogModal();
+      });
+
+      document.getElementById('btnCloseLogModal').addEventListener('click', closeLogModal);
+      document.getElementById('logModal').addEventListener('click', (e) => {
+        if (e.target.id === 'logModal') closeLogModal();
+      });
+
+      document.getElementById('logForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const dateVal = document.getElementById('logDate').value;
+        const timeVal = document.getElementById('logTime').value;
+        const noteVal = document.getElementById('logNote').value.trim();
+        if (!dateVal) return;
+
+        state.logs.push({
+          id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          siteIndex: selectedModalSite,
+          date: dateVal,
+          time: timeVal || '',
+          note: noteVal
+        });
+        saveState();
+        closeLogModal();
+        renderAll();
+        showToast(`บันทึก "${SITES[selectedModalSite].th}" เรียบร้อย`);
+      });
+
+      // SVG marker tap
+      document.querySelectorAll('.svg-site').forEach(el => {
+        el.addEventListener('click', () => {
+          openLogModal(Number(el.dataset.siteIndex));
+        });
+      });
+
+      // Settings events
+      document.getElementById('btnModeWeekdays').addEventListener('click', () => {
+        draftScheduleMode = 'weekdays';
+        syncScheduleModeUI();
+      });
+
+      document.getElementById('btnModeInterval').addEventListener('click', () => {
+        draftScheduleMode = 'interval';
+        syncScheduleModeUI();
+      });
+
+      document.querySelectorAll('.weekday-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const dow = Number(btn.dataset.dow);
+          if (draftScheduleDays.includes(dow)) {
+            if (draftScheduleDays.length === 1) {
+              showToast('ต้องเลือกอย่างน้อย 1 วันต่อสัปดาห์');
+              return;
+            }
+            draftScheduleDays = draftScheduleDays.filter(d => d !== dow);
+          } else {
+            draftScheduleDays = normalizeScheduleDays([...draftScheduleDays, dow]);
+          }
+          syncWeekdayChipsUI();
+        });
+      });
+
+      document.querySelectorAll('.interval-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const days = Number(btn.dataset.days);
+          document.getElementById('settingInterval').value = days;
+          syncIntervalPresetStyles(days);
+        });
+      });
+
+      document.getElementById('settingInterval').addEventListener('input', (e) => {
+        syncIntervalPresetStyles(e.target.value);
+      });
+
+      document.getElementById('btnSaveSettings').addEventListener('click', () => {
+        const nameVal = document.getElementById('settingName').value.trim() || 'Test E';
+        if (draftScheduleMode === 'weekdays') {
+          if (draftScheduleDays.length === 0) {
+            showToast('กรุณาเลือกอย่างน้อย 1 วันต่อสัปดาห์');
+            return;
+          }
+          state.scheduleMode = 'weekdays';
+          state.scheduleDays = normalizeScheduleDays(draftScheduleDays);
+        } else {
+          const intervalVal = parseFloat(document.getElementById('settingInterval').value);
+          if (!intervalVal || intervalVal < 1 || intervalVal > 60) {
+            showToast('กรุณากรอกจำนวนวันระหว่าง 1 - 60 วัน');
+            return;
+          }
+          state.scheduleMode = 'interval';
+          state.intervalDays = intervalVal;
+        }
+        state.name = nameVal;
+        state.reminderTime = document.getElementById('reminderTime').value || '09:00';
+        saveState();
+        renderAll();
+        showToast('บันทึกการตั้งค่าแล้ว');
+      });
+
+      document.getElementById('btnDownloadICS').addEventListener('click', downloadICS);
+      document.getElementById('btnBrowserNotify').addEventListener('click', testBrowserNotification);
+
+      document.getElementById('btnExportJSON').addEventListener('click', () => {
+        copyToClipboard(JSON.stringify(state, null, 2));
+      });
+
+      document.getElementById('btnOpenImport').addEventListener('click', () => {
+        document.getElementById('importTextarea').value = '';
+        const modal = document.getElementById('importModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      });
+
+      const closeImport = () => {
+        const modal = document.getElementById('importModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+      document.getElementById('btnCloseImportModal').addEventListener('click', closeImport);
+      document.getElementById('btnCancelImport').addEventListener('click', closeImport);
+      document.getElementById('importModal').addEventListener('click', (e) => {
+        if (e.target.id === 'importModal') closeImport();
+      });
+
+      document.getElementById('btnConfirmImport').addEventListener('click', () => {
+        try {
+          const parsed = JSON.parse(document.getElementById('importTextarea').value.trim());
+          if (!parsed || !Array.isArray(parsed.logs)) {
+            showToast('รูปแบบข้อมูลไม่ถูกต้อง');
+            return;
+          }
+          state = {
+            name: typeof parsed.name === 'string' && parsed.name.trim() ? parsed.name.trim() : 'Test E',
+            scheduleMode: parsed.scheduleMode === 'interval' ? 'interval' : 'weekdays',
+            scheduleDays: normalizeScheduleDays(parsed.scheduleDays),
+            intervalDays: Number(parsed.intervalDays) >= 1 ? Number(parsed.intervalDays) : 7,
+            reminderTime: typeof parsed.reminderTime === 'string' ? parsed.reminderTime : '09:00',
+            logs: parsed.logs
+          };
+          saveState();
+          closeImport();
+          renderAll();
+          showToast('นำเข้าข้อมูลเรียบร้อย');
+        } catch (e) {
+          showToast('อ่านข้อมูล JSON ไม่ได้ กรุณาตรวจสอบอีกครั้ง');
+        }
+      });
+
+      document.getElementById('btnResetDemo').addEventListener('click', () => {
+        openConfirm('รีเซ็ตข้อมูลทั้งหมด?', 'ระบบจะลบประวัติเดิมและเริ่มใหม่ที่ 23/12/2569 ต้นขาซ้าย', () => {
+          state = createDefaultState();
+          saveState();
+          renderAll();
+          showToast('รีเซ็ตข้อมูลเรียบร้อย');
+        });
+      });
+
+      document.getElementById('btnConfirmCancel').addEventListener('click', closeConfirm);
+      document.getElementById('btnConfirmOk').addEventListener('click', () => {
+        if (typeof pendingConfirmAction === 'function') {
+          pendingConfirmAction();
+        }
+        closeConfirm();
+      });
+
+      // Initialize
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
